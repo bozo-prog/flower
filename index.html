@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Bouquet For You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/framer-motion@11.0.8/dist/framer-motion.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --ivory: #FAF7F0;
+      --blush: #EBC6CC;
+      --dusty-rose: #C98D9A;
+      --champagne: #D8C5A5;
+      --botanical: #344C3D;
+      --soft-white: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #FAF7F0;
+      color: #344C3D;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-arabic-serif {
+      font-family: 'Amiri', 'Tajawal', serif;
+    }
+
+    .font-arabic-sans {
+      font-family: 'Tajawal', sans-serif;
+    }
+
+    @keyframes petalFloat {
+      0% {
+        transform: translate3d(0, -8vh, 0) rotate(0deg) scale(0.95);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.72;
+      }
+      50% {
+        transform: translate3d(26px, 48vh, 0) rotate(165deg) scale(1);
+      }
+      88% {
+        opacity: 0.65;
+      }
+      100% {
+        transform: translate3d(-18px, 108vh, 0) rotate(340deg) scale(0.92);
+        opacity: 0;
+      }
+    }
+
+    @keyframes satinSheen {
+      0% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      55%, 100% {
+        transform: translateX(260%) skewX(-22deg);
+      }
+    }
+
+    @keyframes gentleBreathe {
+      0%, 100% {
+        transform: scale(1) rotate(0deg);
+      }
+      50% {
+        transform: scale(1.012) rotate(0.35deg);
+      }
+    }
+
+    .animate-petal {
+      animation: petalFloat linear infinite;
+      will-change: transform, opacity;
+    }
+
+    .btn-sheen::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 42%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: satinSheen 4.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .bouquet-breathe {
+      animation: gentleBreathe 6.5s ease-in-out infinite;
+      transform-origin: 250px 475px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-petal,
+      .btn-sheen::after,
+      .bouquet-breathe {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+    const { motion, AnimatePresence, useReducedMotion } = window.Motion;
+
+    // 21 carefully arranged tulips forming a lush, balanced luxury hand-tied bouquet
+    // Ordered back-to-front so depth, stems, leaves, and blossoms layer naturally like a real florist's work
+    const TULIPS_DATA = [
+      // Back Crown Row (5 tulips - tallest, gentle outward fan)
+      { id: 1,  x: 250, y: 122, rot: 0,   scale: 0.94, variant: 'blush',  stemCurve: -4,  leafSide: 'left',  delayIdx: 0  },
+      { id: 2,  x: 214, y: 132, rot: -11, scale: 0.91, variant: 'ivory',  stemCurve: -14, leafSide: 'left',  delayIdx: 2  },
+      { id: 3,  x: 286, y: 132, rot: 11,  scale: 0.91, variant: 'rose',   stemCurve: 14,  leafSide: 'right', delayIdx: 3  },
+      { id: 4,  x: 178, y: 150, rot: -21, scale: 0.88, variant: 'rose',   stemCurve: -22, leafSide: 'left',  delayIdx: 5  },
+      { id: 5,  x: 322, y: 150, rot: 21,  scale: 0.88, variant: 'ivory',  stemCurve: 22,  leafSide: 'right', delayIdx: 6  },
+
+      // Upper-Mid Arch (6 tulips - lush dome volume)
+      { id: 6,  x: 232, y: 158, rot: -5,  scale: 0.98, variant: 'rose',   stemCurve: -8,  leafSide: 'right', delayIdx: 1  },
+      { id: 7,  x: 268, y: 158, rot: 5,   scale: 0.98, variant: 'blush',  stemCurve: 8,   leafSide: 'left',  delayIdx: 4  },
+      { id: 8,  x: 194, y: 172, rot: -15, scale: 0.95, variant: 'blush',  stemCurve: -16, leafSide: 'left',  delayIdx: 7  },
+      { id: 9,  x: 306, y: 172, rot: 15,  scale: 0.95, variant: 'blush',  stemCurve: 16,  leafSide: 'right', delayIdx: 8  },
+      { id: 10, x: 155, y: 188, rot: -28, scale: 0.90, variant: 'ivory',  stemCurve: -26, leafSide: 'left',  delayIdx: 10 },
+      { id: 11, x: 345, y: 188, rot: 28,  scale: 0.90, variant: 'rose',   stemCurve: 26,  leafSide: 'right', delayIdx: 11 },
+
+      // Center Heart Row (5 tulips - focal emotional centerpiece)
+      { id: 12, x: 250, y: 192, rot: 1,   scale: 1.05, variant: 'blush',  stemCurve: 2,   leafSide: 'left',  delayIdx: 9  },
+      { id: 13, x: 212, y: 202, rot: -10, scale: 1.02, variant: 'ivory',  stemCurve: -11, leafSide: 'left',  delayIdx: 12 },
+      { id: 14, x: 288, y: 202, rot: 10,  scale: 1.02, variant: 'rose',   stemCurve: 11,  leafSide: 'right', delayIdx: 13 },
+      { id: 15, x: 172, y: 218, rot: -22, scale: 0.96, variant: 'rose',   stemCurve: -20, leafSide: 'left',  delayIdx: 15 },
+      { id: 16, x: 328, y: 218, rot: 22,  scale: 0.96, variant: 'blush',  stemCurve: 20,  leafSide: 'right', delayIdx: 16 },
+
+      // Front Rim Row (5 tulips - cascading gracefully over the paper collar)
+      { id: 17, x: 230, y: 232, rot: -6,  scale: 1.03, variant: 'rose',   stemCurve: -6,  leafSide: 'right', delayIdx: 14 },
+      { id: 18, x: 270, y: 232, rot: 6,   scale: 1.03, variant: 'ivory',  stemCurve: 6,   leafSide: 'left',  delayIdx: 17 },
+      { id: 19, x: 192, y: 244, rot: -16, scale: 0.98, variant: 'blush',  stemCurve: -14, leafSide: 'left',  delayIdx: 18 },
+      { id: 20, x: 308, y: 244, rot: 16,  scale: 0.98, variant: 'rose',   stemCurve: 14,  leafSide: 'right', delayIdx: 19 },
+      { id: 21, x: 250, y: 256, rot: -1,  scale: 1.04, variant: 'blush',  stemCurve: 0,   leafSide: 'right', delayIdx: 20 },
+    ];
+
+    const PALETTES = {
+      blush: {
+        outerLeft: ['#F7DCE0', '#EBC6CC', '#D59AA6'],
+        outerRight: ['#F5D7DC', '#E6BBC3', '#CE8E9B'],
+        centerMain: ['#FFF2F4', '#F3D2D8', '#DF9FA9'],
+        innerCore: '#C98290',
+        vein: 'rgba(201, 141, 154, 0.24)',
+        highlight: 'rgba(255, 255, 255, 0.62)',
+      },
+      rose: {
+        outerLeft: ['#E8B4BF', '#D494A1', '#B77280'],
+        outerRight: ['#E3AAB6', '#CC8896', '#AE6876'],
+        centerMain: ['#F6CFD6', '#DF9FA9', '#C37B89'],
+        innerCore: '#9F5867',
+        vein: 'rgba(159, 88, 103, 0.24)',
+        highlight: 'rgba(255, 244, 246, 0.52)',
+      },
+      ivory: {
+        outerLeft: ['#FFFDF9', '#F6EDE0', '#E4D2BA'],
+        outerRight: ['#FCF8F0', '#F1E5D4', '#DEC9AE'],
+        centerMain: ['#FFFFFF', '#FAF3E8', '#EAD9C2'],
+        innerCore: '#D6B999',
+        vein: 'rgba(204, 178, 145, 0.24)',
+        highlight: 'rgba(255, 255, 255, 0.78)',
+      },
+    };
+
+    // Ambient felt-piano Web Audio synthesizer (muted by default, gentle and warm)
+    function useRomanticPiano() {
+      const [isPlaying, setIsPlaying] = useState(false);
+      const audioCtxRef = useRef(null);
+      const timerRef = useRef(null);
+      const stepRef = useRef(0);
+
+      const stopMusic = useCallback(() => {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setIsPlaying(false);
+      }, []);
+
+      const playSoftNote = useCallback((ctx, freq, duration = 2.6, gainLevel = 0.045) => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const subOsc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(freq * 2, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(720, now);
+        filter.frequency.exponentialRampToValueAtTime(260, now + duration);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.14, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainLevel, now + 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        subOsc.connect(subGain);
+        subGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        subOsc.start(now);
+        osc.stop(now + duration + 0.05);
+        subOsc.stop(now + duration + 0.05);
+      }, []);
+
+      const toggleMusic = useCallback(() => {
+        if (isPlaying) {
+          stopMusic();
+          return;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+
+        // Tender F major / D minor romantic arpeggio sequence (Hz)
+        const sequence = [
+          174.61, 261.63, 329.63, 349.23, 440.00, 349.23, // Fmaj7
+          146.83, 220.00, 261.63, 329.63, 392.00, 329.63, // Dm9
+          116.54, 174.61, 261.63, 293.66, 349.23, 293.66, // Bbmaj7
+          130.81, 196.00, 261.63, 329.63, 392.00, 329.63, // Csus -> C
+        ];
+
+        setIsPlaying(true);
+        stepRef.current = 0;
+        playSoftNote(ctx, sequence[0], 2.8, 0.048);
+
+        timerRef.current = setInterval(() => {
+          stepRef.current = (stepRef.current + 1) % sequence.length;
+          const isBass = stepRef.current % 6 === 0;
+          playSoftNote(
+            ctx,
+            sequence[stepRef.current],
+            isBass ? 3.4 : 2.3,
+            isBass ? 0.052 : 0.036
+          );
+        }, 680);
+      }, [isPlaying, playSoftNote, stopMusic]);
+
+      useEffect(() => {
+        return () => {
+          if (timerRef.current) clearInterval(timerRef.current);
+          if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+            audioCtxRef.current.close().catch(() => {});
+          }
+        };
+      }, []);
+
+      return { isPlaying, toggleMusic };
+    }
+
+    function FloatingPetals({ count = 16 }) {
+      const petals = useMemo(() => {
+        const colors = ['#EBC6CC', '#F3D8DD', '#D9A3AE', '#F7EAE2'];
+        return Array.from({ length: count }, (_, i) => ({
+          id: i,
+          left: `${(i * 6.3 + 4) % 96}%`,
+          size: 10 + (i % 4) * 4,
+          duration: 13 + (i % 5) * 3.2,
+          delay: -(i * 1.4),
+          color: colors[i % colors.length],
+          blur: i % 3 === 0 ? 'blur(1px)' : 'none',
+        }));
+      }, [count]);
+
+      return (
+        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+          {petals.map((p) => (
+            <div
+              key={p.id}
+              className="animate-petal absolute top-0"
+              style={{
+                left: p.left,
+                animationDuration: `${p.duration}s`,
+                animationDelay: `${p.delay}s`,
+                filter: p.blur,
+              }}
+            >
+              <svg width={p.size} height={p.size * 1.35} viewBox="0 0 24 32" fill="none">
+                <path
+                  d="M12 1C18.5 7 22 15.5 19.5 23.5C17.8 28.8 14.5 31 12 31C9.5 31 6.2 28.8 4.5 23.5C2 15.5 5.5 7 12 1Z"
+                  fill={p.color}
+                  fillOpacity="0.65"
+                />
+              </svg>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function SingleTulip({ tulip, index, reducedMotion }) {
+      // Stagger timing: first starts immediately (0.1s), then ~0.40s intervals
+      const baseDelay = reducedMotion ? 0.05 * tulip.delayIdx : 0.1 + tulip.delayIdx * 0.40;
+      const stemDuration = reducedMotion ? 0.25 : 0.95;
+      const bloomDelay = reducedMotion ? baseDelay + 0.05 : baseDelay + 0.48;
+      const bloomDuration = reducedMotion ? 0.25 : 0.92;
+
+      // Stem gathers gracefully into the hand-tied binding point at (250, 415) and extends below
+      const bindX = 250 + (tulip.x - 250) * 0.14;
+      const bindY = 415;
+      const bottomX = 250 - (tulip.x - 250) * 0.24;
+      const bottomY = 516;
+      const ctrlX = (tulip.x + bindX) / 2 + tulip.stemCurve;
+      const ctrlY = (tulip.y + bindY) / 2;
+
+      const stemPath = `M ${bottomX} ${bottomY} L ${bindX} ${bindY} Q ${ctrlX} ${ctrlY} ${tulip.x} ${tulip.y + 8}`;
+
+      // Sculpted botanical leaf curving naturally off the stem
+      const leafOriginY = tulip.y + (bindY - tulip.y) * 0.56;
+      const leafOriginX = tulip.x + (bindX - tulip.x) * 0.56;
+      const dir = tulip.leafSide === 'left' ? -1 : 1;
+      const leafPath = `M ${leafOriginX} ${leafOriginY + 18}
+        C ${leafOriginX + dir * 24} ${leafOriginY - 12},
+          ${leafOriginX + dir * 48} ${leafOriginY - 52},
+          ${leafOriginX + dir * 36} ${leafOriginY - 92}
+        C ${leafOriginX + dir * 22} ${leafOriginY - 58},
+          ${leafOriginX + dir * 8} ${leafOriginY - 22},
+          ${leafOriginX} ${leafOriginY + 4} Z`;
+
+      const gradPrefix = `tulip-${tulip.id}`;
+      const pal = PALETTES[tulip.variant];
+
+      return (
+        <g>
+          <defs>
+            <linearGradient id={`${gradPrefix}-stem`} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#2A3F32" />
+              <stop offset="45%" stopColor="#466853" />
+              <stop offset="100%" stopColor="#2E4537" />
+            </linearGradient>
+
+            <linearGradient id={`${gradPrefix}-leaf`} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#2B4033" />
+              <stop offset="55%" stopColor="#486954" />
+              <stop offset="100%" stopColor="#638770" />
+            </linearGradient>
+
+            <linearGradient id={`${gradPrefix}-left`} x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stopColor={pal.outerLeft[0]} />
+              <stop offset="55%" stopColor={pal.outerLeft[1]} />
+              <stop offset="100%" stopColor={pal.outerLeft[2]} />
+            </linearGradient>
+
+            <linearGradient id={`${gradPrefix}-right`} x1="85%" y1="0%" x2="15%" y2="100%">
+              <stop offset="0%" stopColor={pal.outerRight[0]} />
+              <stop offset="55%" stopColor={pal.outerRight[1]} />
+              <stop offset="100%" stopColor={pal.outerRight[2]} />
+            </linearGradient>
+
+            <linearGradient id={`${gradPrefix}-center`} x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stopColor={pal.centerMain[0]} />
+              <stop offset="52%" stopColor={pal.centerMain[1]} />
+              <stop offset="100%" stopColor={pal.centerMain[2]} />
+            </linearGradient>
+          </defs>
+
+          {/* Growing Botanical Stem */}
+          <motion.path
+            d={stemPath}
+            fill="none"
+            stroke={`url(#${gradPrefix}-stem)`}
+            strokeWidth={5.2 * tulip.scale}
+            strokeLinecap="round"
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{
+              pathLength: { duration: stemDuration, delay: baseDelay, ease: [0.22, 1, 0.36, 1] },
+              opacity: { duration: 0.25, delay: baseDelay },
+            }}
+          />
+
+          {/* Subtle stem highlight ridge */}
+          <motion.path
+            d={stemPath}
+            fill="none"
+            stroke="rgba(162, 196, 173, 0.32)"
+            strokeWidth={1.3 * tulip.scale}
+            strokeLinecap="round"
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{
+              pathLength: { duration: stemDuration, delay: baseDelay, ease: [0.22, 1, 0.36, 1] },
+              opacity: { duration: 0.25, delay: baseDelay },
+            }}
+          />
+
+          {/* Sculpted Botanical Leaf */}
+          <motion.path
+            d={leafPath}
+            fill={`url(#${gradPrefix}-leaf)`}
+            style={{ transformOrigin: `${leafOriginX}px ${leafOriginY + 10}px` }}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 0.94 }}
+            transition={{
+              duration: reducedMotion ? 0.2 : 0.85,
+              delay: baseDelay + 0.32,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          />
+
+          {/* Tulip Blossom Head */}
+          <g transform={`translate(${tulip.x}, ${tulip.y}) rotate(${tulip.rot}) scale(${tulip.scale})`}>
+            <motion.g
+              style={{ transformOrigin: '0px 8px' }}
+              initial={{ scale: 0.08, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              transition={{
+                duration: bloomDuration,
+                delay: bloomDelay,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+            >
+              {/* Soft Ambient Shadow beneath Cup */}
+              <ellipse cx="0" cy="4" rx="18" ry="11" fill="rgba(52, 76, 61, 0.14)" />
+
+              {/* Inner Deep Petal Cup */}
+              <path
+                d="M -13 -12 C -10 -34, 10 -34, 13 -12 C 14 2, 6 9, 0 9 C -6 9, -14 2, -13 -12 Z"
+                fill={pal.innerCore}
+              />
+
+              {/* Back-Left & Back-Right Inner Petals */}
+              <path
+                d="M -16 -8 C -19 -28, -6 -41, 2 -36 C 5 -26, 2 -4, -6 7 C -12 5, -15 -1, -16 -8 Z"
+                fill={`url(#${gradPrefix}-right)`}
+                opacity="0.92"
+              />
+              <path
+                d="M 16 -8 C 19 -28, 6 -41, -2 -36 C -5 -26, -2 -4, 6 7 C 12 5, 15 -1, 16 -8 Z"
+                fill={`url(#${gradPrefix}-left)`}
+                opacity="0.92"
+              />
+
+              {/* Outer Left Cupped Petal (animates opening slightly outward) */}
+              <motion.path
+                d="M -21 -6 C -25 -26, -13 -42, -3 -39 C 1 -28, 0 -4, -7 8 C -15 7, -19 1, -21 -6 Z"
+                fill={`url(#${gradPrefix}-left)`}
+                style={{ transformOrigin: '-4px 8px' }}
+                initial={{ rotate: 10 }}
+                animate={{ rotate: 0 }}
+                transition={{ duration: bloomDuration + 0.25, delay: bloomDelay, ease: [0.22, 1, 0.36, 1] }}
+              />
+
+              {/* Outer Right Cupped Petal */}
+              <motion.path
+                d="M 21 -6 C 25 -26, 13 -42, 3 -39 C -1 -28, 0 -4, 7 8 C 15 7, 19 1, 21 -6 Z"
+                fill={`url(#${gradPrefix}-right)`}
+                style={{ transformOrigin: '4px 8px' }}
+                initial={{ rotate: -10 }}
+                animate={{ rotate: 0 }}
+                transition={{ duration: bloomDuration + 0.25, delay: bloomDelay, ease: [0.22, 1, 0.36, 1] }}
+              />
+
+              {/* Foreground Central Teardrop Petal */}
+              <path
+                d="M 0 -43 C 12 -36, 17 -19, 13 -3 C 10 6, 4 9, 0 9 C -4 9, -10 6, -13 -3 C -17 -19, -12 -36, 0 -43 Z"
+                fill={`url(#${gradPrefix}-center)`}
+              />
+
+              {/* Delicate Botanical Petal Venation */}
+              <path
+                d="M 0 -39 C 0 -24, 0 -10, 0 7 M -5 -33 C -7 -20, -6 -8, -3 6 M 5 -33 C 7 -20, 6 -8, 3 6"
+                stroke={pal.vein}
+                strokeWidth="0.85"
+                fill="none"
+                strokeLinecap="round"
+              />
+
+              {/* Silky Rim Highlight */}
+              <path
+                d="M -11 -26 C -8 -35, -3 -40, 0 -42 C 3 -40, 8 -35, 11 -26"
+                stroke={pal.highlight}
+                strokeWidth="1.25"
+                fill="none"
+                strokeLinecap="round"
+              />
+
+              {/* Calyx Base Seat */}
+              <path
+                d="M -5 8 Q 0 12 5 8 Q 2 14 0 14 Q -2 14 -5 8 Z"
+                fill="#3E5D4A"
+              />
+            </motion.g>
+          </g>
+        </g>
+      );
+    }
+
+    function BouquetWrappingBack({ isWrapping, reducedMotion }) {
+      const dur = reducedMotion ? 0.3 : 1.35;
+      return (
+        <g>
+          <defs>
+            <linearGradient id="paper-back-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#EADBC3" />
+              <stop offset="50%" stopColor="#D8C5A5" />
+              <stop offset="100%" stopColor="#C5AE8A" />
+            </linearGradient>
+            <linearGradient id="paper-inner-lining" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stopColor="#FAF5EC" />
+              <stop offset="100%" stopColor="#E6D5B8" />
+            </linearGradient>
+          </defs>
+
+          {/* Tall Diamond Couture Backdrop Sheet */}
+          <motion.path
+            d="M 250 76 L 406 232 L 312 435 L 188 435 L 94 232 Z"
+            fill="url(#paper-back-grad)"
+            stroke="rgba(255, 252, 245, 0.65)"
+            strokeWidth="1.5"
+            style={{ transformOrigin: '250px 415px' }}
+            initial={{ scale: 0.25, opacity: 0 }}
+            animate={isWrapping ? { scale: 1, opacity: 1 } : { scale: 0.25, opacity: 0 }}
+            transition={{ duration: dur, ease: [0.22, 1, 0.36, 1] }}
+          />
+
+          {/* Soft Ivory Tissue Inner Collar */}
+          <motion.path
+            d="M 250 96 L 386 236 L 304 425 L 196 425 L 114 236 Z"
+            fill="url(#paper-inner-lining)"
+            opacity="0.92"
+            style={{ transformOrigin: '250px 415px' }}
+            initial={{ scale: 0.25, opacity: 0 }}
+            animate={isWrapping ? { scale: 1, opacity: 0.92 } : { scale: 0.25, opacity: 0 }}
+            transition={{ duration: dur, delay: reducedMotion ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </g>
+      );
+    }
+
+    function BouquetWrappingFront({ isWrapping, reducedMotion }) {
+      const dur = reducedMotion ? 0.3 : 1.3;
+      const bowDelay = reducedMotion ? 0.15 : 1.15;
+
+      return (
+        <g>
+          <defs>
+            <linearGradient id="wrap-left-sheet" x1="0%" y1="0%" x2="100%" y2="85%">
+              <stop offset="0%" stopColor="#E6D6BC" />
+              <stop offset="60%" stopColor="#D8C5A5" />
+              <stop offset="100%" stopColor="#BFA682" />
+            </linearGradient>
+
+            <linearGradient id="wrap-right-sheet" x1="100%" y1="0%" x2="0%" y2="85%">
+              <stop offset="0%" stopColor="#EFE1CA" />
+              <stop offset="55%" stopColor="#D8C5A5" />
+              <stop offset="100%" stopColor="#BA9F7A" />
+            </linearGradient>
+
+            <linearGradient id="wrap-skirt-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#C4AC88" />
+              <stop offset="45%" stopColor="#E2D1B5" />
+              <stop offset="100%" stopColor="#BFA57F" />
+            </linearGradient>
+
+            <linearGradient id="satin-ribbon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#DDA4B0" />
+              <stop offset="48%" stopColor="#C98D9A" />
+              <stop offset="100%" stopColor="#A66977" />
+            </linearGradient>
+
+            <linearGradient id="satin-highlight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#F4CFD6" />
+              <stop offset="50%" stopColor="#C98D9A" />
+              <stop offset="100%" stopColor="#9E6270" />
+            </linearGradient>
+          </defs>
+
+          {/* Left Crisp Diagonal Paper Fold */}
+          <motion.path
+            d="M 102 252 Q 168 310 264 416 L 222 422 Q 144 352 102 252 Z"
+            fill="url(#wrap-left-sheet)"
+            stroke="rgba(255, 250, 240, 0.55)"
+            strokeWidth="1.2"
+            style={{ transformOrigin: '245px 415px' }}
+            initial={{ rotate: -28, scale: 0.4, opacity: 0 }}
+            animate={isWrapping ? { rotate: 0, scale: 1, opacity: 1 } : { rotate: -28, scale: 0.4, opacity: 0 }}
+            transition={{ duration: dur, delay: reducedMotion ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+          />
+
+          {/* Right Overlapping Crisp Paper Fold */}
+          <motion.path
+            d="M 398 252 Q 332 310 232 416 L 278 422 Q 356 352 398 252 Z"
+            fill="url(#wrap-right-sheet)"
+            stroke="rgba(255, 250, 240, 0.65)"
+            strokeWidth="1.2"
+            style={{ transformOrigin: '255px 415px' }}
+            initial={{ rotate: 28, scale: 0.4, opacity: 0 }}
+            animate={isWrapping ? { rotate: 0, scale: 1, opacity: 1 } : { rotate: 28, scale: 0.4, opacity: 0 }}
+            transition={{ duration: dur, delay: reducedMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+          />
+
+          {/* Lower Flared Paper Skirt */}
+          <motion.path
+            d="M 222 415 L 278 415 L 314 504 Q 250 518 186 504 Z"
+            fill="url(#wrap-skirt-grad)"
+            stroke="rgba(255, 250, 240, 0.45)"
+            strokeWidth="1"
+            style={{ transformOrigin: '250px 415px' }}
+            initial={{ scaleY: 0.2, opacity: 0 }}
+            animate={isWrapping ? { scaleY: 1, opacity: 1 } : { scaleY: 0.2, opacity: 0 }}
+            transition={{ duration: dur * 0.85, delay: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+          />
+
+          {/* Subtle Paper Crease Shadows */}
+          <motion.path
+            d="M 244 418 L 222 507 M 256 418 L 278 507"
+            stroke="rgba(138, 112, 78, 0.28)"
+            strokeWidth="1.4"
+            fill="none"
+            initial={{ opacity: 0 }}
+            animate={isWrapping ? { opacity: 1 } : { opacity: 0 }}
+            transition={{ duration: 0.7, delay: bowDelay - 0.2 }}
+          />
+
+          {/* Dusty-Rose Satin Ribbon Band */}
+          <motion.rect
+            x="219"
+            y="406"
+            width="62"
+            height="17"
+            rx="5"
+            fill="url(#satin-highlight)"
+            style={{ transformOrigin: '250px 414px' }}
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={isWrapping ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.2 : 0.65, delay: bowDelay, ease: [0.22, 1, 0.36, 1] }}
+          />
+
+          {/* Satin Bow & Flowing Tails */}
+          <motion.g
+            style={{ transformOrigin: '250px 415px' }}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={isWrapping ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }}
+            transition={{
+              duration: reducedMotion ? 0.25 : 0.85,
+              delay: bowDelay + (reducedMotion ? 0 : 0.25),
+              ease: [0.16, 1, 0.3, 1],
+            }}
+          >
+            {/* Left & Right Flowing Ribbon Tails */}
+            <path
+              d="M 245 420 C 232 454, 214 484, 196 512 L 210 508 L 218 518 C 231 488, 242 456, 249 422 Z"
+              fill="url(#satin-ribbon-grad)"
+            />
+            <path
+              d="M 255 420 C 268 454, 286 484, 304 512 L 290 508 L 282 518 C 269 488, 258 456, 251 422 Z"
+              fill="url(#satin-ribbon-grad)"
+            />
+
+            {/* Left Satin Bow Loop */}
+            <path
+              d="M 244 414 C 216 392, 184 398, 188 418 C 191 433, 222 428, 244 418 Z"
+              fill="url(#satin-ribbon-grad)"
+              stroke="rgba(255, 232, 237, 0.42)"
+              strokeWidth="0.9"
+            />
+            {/* Inner Loop Shadow */}
+            <path
+              d="M 239 415 C 221 404, 202 407, 204 416 C 206 422, 224 420, 239 416 Z"
+              fill="rgba(130, 72, 86, 0.28)"
+            />
+
+            {/* Right Satin Bow Loop */}
+            <path
+              d="M 256 414 C 284 392, 316 398, 312 418 C 309 433, 278 428, 256 418 Z"
+              fill="url(#satin-ribbon-grad)"
+              stroke="rgba(255, 232, 237, 0.42)"
+              strokeWidth="0.9"
+            />
+            {/* Inner Loop Shadow */}
+            <path
+              d="M 261 415 C 279 404, 298 407, 296 416 C 294 422, 276 420, 261 416 Z"
+              fill="rgba(130, 72, 86, 0.28)"
+            />
+
+            {/* Sculpted Center Satin Knot */}
+            <rect
+              x="241"
+              y="406"
+              width="18"
+              height="18"
+              rx="6"
+              fill="url(#satin-highlight)"
+              stroke="rgba(255, 235, 240, 0.5)"
+              strokeWidth="0.9"
+            />
+          </motion.g>
+        </g>
+      );
+    }
+
+    function App() {
+      // Stages: 'opening' -> 'building' -> 'wrapping' -> 'revealed'
+      const [stage, setStage] = useState('opening');
+      const [runId, setRunId] = useState(0);
+      const [copied, setCopied] = useState(false);
+      const reducedMotion = useReducedMotion();
+      const { isPlaying, toggleMusic } = useRomanticPiano();
+
+      // Master choreography timeline (~13.5 seconds total from click to final reveal)
+      useEffect(() => {
+        if (stage === 'opening') return;
+
+        // 21 tulips finish blooming around 9.4s (or 1.4s in reduced motion)
+        const wrapTimeMs = reducedMotion ? 1350 : 9300;
+        // Wrapping paper + satin bow completes 2.5s later
+        const revealTimeMs = reducedMotion ? 2100 : 11900;
+
+        const wrapTimer = setTimeout(() => {
+          setStage('wrapping');
+        }, wrapTimeMs);
+
+        const revealTimer = setTimeout(() => {
+          setStage('revealed');
+        }, revealTimeMs);
+
+        return () => {
+          clearTimeout(wrapTimer);
+          clearTimeout(revealTimer);
+        };
+      }, [runId, reducedMotion]);
+
+      const handleStart = () => {
+        setRunId((prev) => prev + 1);
+        setStage('building');
+      };
+
+      const handleReplay = () => {
+        setCopied(false);
+        setRunId((prev) => prev + 1);
+        setStage('building');
+      };
+
+      const handleShare = async () => {
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: 'A Bouquet For You 🌷',
+              text: 'في حاجة حلوة مستنياكي...',
+              url: shareUrl,
+            });
+            return;
+          }
+        } catch (err) {
+          // Fallback to clipboard if user cancels or share fails
+        }
+
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2600);
+        } catch (e) {
+          const input = document.createElement('input');
+          input.value = shareUrl;
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          document.body.removeChild(input);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2600);
+        }
+      };
+
+      const isWrappingOrLater = stage === 'wrapping' || stage === 'revealed';
+
+      return (
+        <div className="relative min-h-screen w-full bg-[#FAF7F0] text-[#344C3D] flex flex-col items-center justify-between overflow-x-hidden selection:bg-[#EBC6CC]/40">
+          {/* Warm Editorial Radial Lighting */}
+          <div
+            className="fixed inset-0 pointer-events-none z-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.92) 0%, rgba(235, 198, 204, 0.16) 44%, rgba(216, 197, 165, 0.18) 100%)',
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Subtle Floating Petals */}
+          <FloatingPetals count={stage === 'revealed' ? 22 : 14} />
+
+          {/* Minimal Top Bar with Ambient Piano Toggle */}
+          <header className="relative z-20 w-full max-w-2xl px-5 pt-5 flex items-center justify-between">
+            <span className="font-serif-editorial italic text-sm sm:text-base tracking-wide text-[#344C3D]/60">
+              A Bouquet For You
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleMusic}
+              aria-label={isPlaying ? 'Mute romantic piano music' : 'Play romantic piano music'}
+              className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-[#D8C5A5]/60 text-xs font-medium text-[#344C3D]/80 hover:text-[#344C3D] hover:border-[#C98D9A] transition-all duration-300 shadow-[0_4px_16px_rgba(52,76,61,0.05)]"
+            >
+              {isPlaying ? (
+                <>
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C98D9A] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#C98D9A]"></span>
+                  </span>
+                  <span>Piano On</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-3.5 h-3.5 text-[#C98D9A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z" strokeLinecap="round" strokeLinejoin="round" />
+                    <line x1="23" y1="9" x2="17" y2="15" strokeLinecap="round" />
+                    <line x1="17" y1="9" x2="23" y2="15" strokeLinecap="round" />
+                  </svg>
+                  <span>Sound Off</span>
+                </>
+              )}
+            </button>
+          </header>
+
+          {/* Main Stage */}
+          <main className="relative z-10 flex-1 w-full max-w-2xl px-5 py-4 flex flex-col items-center justify-center">
+            <AnimatePresence mode="wait">
+              {stage === 'opening' ? (
+                <motion.section
+                  key="opening-screen"
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -18, scale: 0.98 }}
+                  transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                  className="w-full max-w-md text-center flex flex-col items-center px-4 py-10"
+                >
+                  {/* Delicate Floral Crest Ornament */}
+                  <div className="mb-7 inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/80 border border-[#EBC6CC]/70 shadow-[0_10px_30px_rgba(201,141,154,0.16)]">
+                    <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+                      <path
+                        d="M16 28V16M16 22C12 22 9 19 9 15C13 15 16 18 16 22ZM16 20C20 20 23 17 23 13C19 13 16 16 16 20Z"
+                        stroke="#344C3D"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M16 4C19.5 7 21 11.5 19.5 15.5C18.5 17.5 17 18.5 16 18.5C15 18.5 13.5 17.5 12.5 15.5C11 11.5 12.5 7 16 4Z"
+                        fill="#EBC6CC"
+                        stroke="#C98D9A"
+                        strokeWidth="1.4"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Arabic Surprise Headline */}
+                  <h1
+                    dir="rtl"
+                    lang="ar"
+                    className="font-arabic-serif text-3xl sm:text-4xl md:text-[2.65rem] font-bold text-[#344C3D] leading-relaxed tracking-normal mb-8"
+                  >
+                    في حاجة حلوة مستنياكي...
+                  </h1>
+
+                  {/* Luxury Satin Action Button */}
+                  <motion.button
+                    type="button"
+                    onClick={handleStart}
+                    whileHover={{ scale: 1.025, y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    dir="rtl"
+                    lang="ar"
+                    className="btn-sheen relative overflow-hidden px-9 py-4 rounded-full bg-gradient-to-r from-[#C98D9A] via-[#D399A5] to-[#C28290] text-white font-arabic-sans font-medium text-lg sm:text-xl shadow-[0_14px_34px_rgba(201,141,154,0.38)] hover:shadow-[0_18px_40px_rgba(201,141,154,0.48)] transition-shadow duration-300 cursor-pointer"
+                  >
+                    <span className="relative z-10 flex items-center gap-2.5">
+                      <span>افتحي مفاجأتك</span>
+                      <span aria-hidden="true">🌷</span>
+                    </span>
+                  </motion.button>
+
+                  {/* English Editorial Subtitle */}
+                  <p className="mt-6 font-serif-editorial italic text-lg sm:text-xl text-[#344C3D]/70 tracking-wide">
+                    A little surprise, made just for you.
+                  </p>
+                </motion.section>
+              ) : (
+                <motion.section
+                  key={`bouquet-experience-${runId}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.7 }}
+                  className="w-full flex flex-col items-center justify-center"
+                >
+                  {/* Bouquet Composition Canvas */}
+                  <div className="relative w-full max-w-[360px] sm:max-w-[430px] md:max-w-[460px] mx-auto flex items-center justify-center">
+                    {/* Soft Cinematic Aura Glow behind finished bouquet */}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.75 }}
+                      animate={
+                        stage === 'revealed'
+                          ? { opacity: 1, scale: 1 }
+                          : { opacity: 0.25, scale: 0.85 }
+                      }
+                      transition={{ duration: 1.6, ease: 'easeOut' }}
+                      className="absolute inset-4 rounded-full pointer-events-none"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(235, 198, 204, 0.42) 0%, rgba(216, 197, 165, 0.2) 52%, rgba(250, 247, 240, 0) 75%)',
+                        filter: 'blur(18px)',
+                      }}
+                      aria-hidden="true"
+                    />
+
+                    <svg
+                      viewBox="45 50 410 495"
+                      className={`w-full h-auto overflow-visible drop-shadow-[0_22px_34px_rgba(52,76,61,0.12)] ${
+                        stage === 'revealed' ? 'bouquet-breathe' : ''
+                      }`}
+                      role="img"
+                      aria-label="A hand-tied luxury bouquet of 21 pink, rose, and ivory tulips wrapped in champagne paper with a dusty-rose satin bow"
+                    >
+                      {/* Soft Floor Shadow */}
+                      <motion.ellipse
+                        cx="250"
+                        cy="526"
+                        rx="96"
+                        ry="12"
+                        fill="rgba(52, 76, 61, 0.09)"
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 1.2 }}
+                      />
+
+                      {/* Back Wrapping Paper Layer */}
+                      <BouquetWrappingBack
+                        isWrapping={isWrappingOrLater}
+                        reducedMotion={reducedMotion}
+                      />
+
+                      {/* 21 Individually Rendered & Sequentially Animated Tulips */}
+                      <g>
+                        {TULIPS_DATA.map((tulip, idx) => (
+                          <SingleTulip
+                            key={`${runId}-${tulip.id}`}
+                            tulip={tulip}
+                            index={idx}
+                            reducedMotion={reducedMotion}
+                          />
+                        ))}
+                      </g>
+
+                      {/* Front Couture Wrapping Folds & Satin Bow */}
+                      <BouquetWrappingFront
+                        isWrapping={isWrappingOrLater}
+                        reducedMotion={reducedMotion}
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Subtle Florist Status Caption during Assembly (disappears cleanly before reveal) */}
+                  <div className="min-h-[28px] mt-1 flex items-center justify-center">
+                    <AnimatePresence mode="wait">
+                      {stage !== 'revealed' && (
+                        <motion.p
+                          key={stage}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 0.72, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.45 }}
+                          className="font-serif-editorial italic text-base sm:text-lg text-[#344C3D]/70 tracking-wide text-center"
+                        >
+                          {stage === 'building'
+                            ? 'Gathering 21 fresh tulips, one by one...'
+                            : 'Wrapping your bouquet in satin & champagne paper...'}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Final Emotional Message Reveal (Appears ONLY after bouquet is assembled & wrapped) */}
+                  <AnimatePresence>
+                    {stage === 'revealed' && (
+                      <motion.div
+                        key="personal-message"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
+                        className="w-full max-w-lg text-center mt-2 mb-6 px-4"
+                      >
+                        <div className="w-12 h-[1px] bg-[#C98D9A]/50 mx-auto mb-5" />
+
+                        <p
+                          dir="rtl"
+                          lang="ar"
+                          className="font-arabic-serif text-2xl sm:text-[1.85rem] text-[#344C3D] leading-[1.85] font-normal whitespace-pre-line"
+                        >
+                          {"مش كل الورد بيتقطف من جنينة...\nفي ورد بييجي مخصوص علشان يفرّح قلب حد."}
+                        </p>
+
+                        <motion.p
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.9, delay: 0.45 }}
+                          className="mt-5 font-serif-editorial italic text-xl sm:text-2xl text-[#344C3D]/90 tracking-wide"
+                        >
+                          Just for you, with love. ❤️
+                        </motion.p>
+
+                        <motion.p
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.9, delay: 0.8 }}
+                          className="mt-2.5 font-serif-editorial text-lg sm:text-xl font-semibold text-[#C98D9A] tracking-wider"
+                        >
+                          From Bozo ✨
+                        </motion.p>
+
+                        {/* Replay & Share Action Controls */}
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.8, delay: 1.15 }}
+                          className="mt-8 flex flex-wrap items-center justify-center gap-3"
+                        >
+                          <button
+                            type="button"
+                            onClick={handleReplay}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/85 hover:bg-white text-[#344C3D] border border-[#D8C5A5] text-sm font-medium shadow-[0_6px_20px_rgba(52,76,61,0.06)] transition-all duration-300 cursor-pointer"
+                          >
+                            <svg className="w-4 h-4 text-[#C98D9A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" strokeLinecap="round" strokeLinejoin="round" />
+                              <path d="M3 3v5h5" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            <span>Replay Bouquet</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleShare}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#344C3D] hover:bg-[#2A3F32] text-[#FAF7F0] text-sm font-medium shadow-[0_8px_22px_rgba(52,76,61,0.18)] transition-all duration-300 cursor-pointer"
+                          >
+                            <svg className="w-4 h-4 text-[#EBC6CC]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" strokeLinecap="round" strokeLinejoin="round" />
+                              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                            <span>{copied ? 'Link Copied ✨' : 'Share Link'}</span>
+                          </button>
+                        </motion.div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.section>
+              )}
+            </AnimatePresence>
+          </main>
+
+          {/* Subtle Footer Spacer */}
+          <footer className="relative z-10 pb-4 text-center">
+            <span className="text-[11px] tracking-[0.2em] uppercase text-[#344C3D]/35">
+              Handcrafted Digital Floristry
+            </span>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
